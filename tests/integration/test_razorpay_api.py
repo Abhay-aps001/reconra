@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-from app.main import app
 from app.services import reconciliation_service
 from app.services.razorpay_service import RazorpaySyncError
 from app.services.run_store import RunStore
@@ -32,11 +31,10 @@ class _ConfiguredFakeService:
 
 
 @pytest.fixture
-def client(monkeypatch: pytest.MonkeyPatch):
+def client(monkeypatch: pytest.MonkeyPatch, authenticated_client: TestClient):
     monkeypatch.setattr(reconciliation_service, "run_store", RunStore())
     monkeypatch.setattr(reconciliation_service, "GeminiReasoner", _NoopReasoner)
-    with TestClient(app) as test_client:
-        yield test_client
+    yield authenticated_client
 
 
 def test_sync_creates_a_normal_authoritative_reconra_run_and_stores_it(

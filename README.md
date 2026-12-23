@@ -34,6 +34,7 @@ See [the architecture guide](docs/architecture/system.md) and [the reconciliatio
 - CSV, XLSX, and controlled text/table PDF import inspection and mapping
 - Browser-local recent-run history
 - Read-only Razorpay **TEST MODE** sync
+- Session-based operator login for API access
 - Saved benchmark evidence when a fresh benchmark is not intentionally run
 
 Scanned-PDF OCR is not supported.
@@ -71,11 +72,17 @@ In development, the Next.js rewrite defaults to http://127.0.0.1:8000 when NEXT_
 
 ## Environment variables
 
-Core synthetic demo: **none required**.
+An operator username and password hash are required before the API accepts login.
+Generate a PBKDF2-SHA256 password hash with `python apps/api/hash_auth_password.py`,
+then set `AUTH_USERNAME` and `AUTH_PASSWORD_HASH` in the backend environment.
+The password is entered locally at the prompt; only its hash belongs in the server
+configuration.
 
 | Variable | Purpose |
 | --- | --- |
 | ENVIRONMENT | Backend environment label. |
+| AUTH_USERNAME | Server-side operator login name. |
+| AUTH_PASSWORD_HASH | PBKDF2-SHA256 hash produced by `apps/api/hash_auth_password.py`. |
 | NEXT_PUBLIC_API_BASE_URL | Backend base URL for a deployed frontend. |
 | GEMINI_API_KEY | Enables the optional Gemini residual reasoner. |
 | GEMINI_MODEL | Optional Gemini model override. |
@@ -125,7 +132,7 @@ See [the benchmark guide](docs/evaluation/benchmark.md) for reproducibility and 
 
 ## Security and limitations
 
-Reconra does not provide authentication, a server database, production Razorpay operations, OCR for scanned PDFs, or general-purpose AI chat. Read [the security model](docs/security.md) for data boundaries and known limitations.
+Reconra uses a configured operator account and in-memory, expiring sessions. It does not provide multiple user accounts or a shared session database, production Razorpay operations, OCR for scanned PDFs, or general-purpose AI chat. Read [the security model](docs/security.md) for data boundaries and known limitations.
 
 ## Deployment
 

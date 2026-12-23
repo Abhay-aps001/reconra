@@ -324,6 +324,17 @@ h1 { max-width: 12em; font-family: var(--font-serif); font-size: var(--text-disp
 .control-button:disabled { color: var(--muted-ink); background: var(--surface-muted); }
 .control-button:hover:not(:disabled) { border-color: var(--accent); }
 .control-button:active:not(:disabled) { background: var(--accent-soft); color: var(--accent); }
+.login-page { display: grid; min-height: 100dvh; place-items: center; padding: 24px; }
+.login-panel { width: min(100%, 440px); padding: 32px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: 0 12px 40px rgb(16 32 26 / 8%); }
+.login-panel .eyebrow { padding-left: 0; margin-bottom: 14px; }
+.login-panel h1 { font-size: clamp(2rem, 5vw, 2.6rem); }
+.login-panel > p:not(.eyebrow) { margin-top: 10px; color: var(--muted-ink); }
+.login-panel form { display: grid; gap: 10px; margin-top: 24px; }
+.login-panel label { font-weight: 600; }
+.login-panel input { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 4px; background: #fffefa; color: var(--ink); font: inherit; }
+.login-panel input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.login-panel form .control-button { margin-top: 8px; }
+.auth-status { display: grid; min-height: 100dvh; place-content: center; gap: 16px; padding: 24px; text-align: center; }
 .run-reference { font-family: var(--font-mono); font-size: 11px; color: var(--muted-ink); overflow-wrap: anywhere; margin-block: 12px; }
 .run-reference .status-chip { margin-left: 12px; }
 .status-chip { display: inline-block; padding: 3px 7px; border: 1px solid var(--border); background: var(--accent-soft); border-radius: 3px; font: 10px var(--font-mono); color: var(--accent); overflow-wrap: anywhere; }

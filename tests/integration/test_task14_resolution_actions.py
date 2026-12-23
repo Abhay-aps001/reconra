@@ -3,7 +3,6 @@ from __future__ import annotations
 from dataclasses import replace
 
 import pytest
-from app.main import app
 from app.services import reconciliation_service
 from app.services.run_store import RunStore
 from fastapi.testclient import TestClient
@@ -36,11 +35,10 @@ class _ReviewReasoner:
 
 
 @pytest.fixture
-def client(monkeypatch: pytest.MonkeyPatch):
+def client(monkeypatch: pytest.MonkeyPatch, authenticated_client: TestClient):
     monkeypatch.setattr(reconciliation_service, "run_store", RunStore())
     monkeypatch.setattr(reconciliation_service, "GeminiReasoner", _ReviewReasoner)
-    with TestClient(app) as test_client:
-        yield test_client
+    yield authenticated_client
 
 
 def _review_inputs() -> dict[str, object]:
