@@ -1,4 +1,5 @@
 import {Suspense} from "react";
+import { AuthProvider } from "../features/auth/auth-provider";
 import { RunProvider } from "../features/reconciliation/run-controller";
 import type { Metadata } from "next";
 import { AppShell } from "../components/app-shell";
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-IN">
-      <body><Suspense fallback={<p className="empty-state">Preparing reconciliation engine…</p>}><RunProvider><AppShell>{children}</AppShell></RunProvider></Suspense></body>
+      <body><Suspense fallback={<p className="empty-state">Preparing reconciliation engine…</p>}><AuthProvider><RunProvider><AppShell>{children}</AppShell></RunProvider></AuthProvider></Suspense></body>
     </html>
   );
 }

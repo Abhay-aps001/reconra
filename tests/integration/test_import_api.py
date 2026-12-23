@@ -1,19 +1,20 @@
 from __future__ import annotations
 
 import pytest
-from app.main import app
 from app.services import reconciliation_service
 from app.services.import_store import ImportStore
 from app.services.run_store import RunStore
 from fastapi.testclient import TestClient
 
 
-def test_import_requires_confirmation_before_existing_reconciliation_pipeline(monkeypatch) -> None:
+def test_import_requires_confirmation_before_existing_reconciliation_pipeline(
+    monkeypatch, authenticated_client: TestClient
+) -> None:
     monkeypatch.setattr(reconciliation_service, "run_store", RunStore())
     from app.services import import_service
 
     monkeypatch.setattr(import_service, "import_store", ImportStore())
-    client = TestClient(app)
+    client = authenticated_client
     content = b"Txn Date,Narration,Deposit Amt,Ref No\n2026-09-01,Settlement,123.45,UTR-1\n"
     inspection = client.post(
         "/api/import/inspect", files=[("files", ("bank.csv", content, "text/csv"))]
@@ -42,13 +43,13 @@ def test_import_requires_confirmation_before_existing_reconciliation_pipeline(mo
 
 
 def test_import_keeps_duplicate_filenames_in_separate_mapping_and_row_namespaces(
-    monkeypatch,
+    monkeypatch, authenticated_client: TestClient,
 ) -> None:
     monkeypatch.setattr(reconciliation_service, "run_store", RunStore())
     from app.services import import_service
 
     monkeypatch.setattr(import_service, "import_store", ImportStore())
-    client = TestClient(app)
+    client = authenticated_client
     headers = b"Txn Date,Narration,Deposit Amt,Ref No\n"
     inspection = client.post(
         "/api/import/inspect",
@@ -79,8 +80,10 @@ def test_import_keeps_duplicate_filenames_in_separate_mapping_and_row_namespaces
     assert reconciled.json()["tie_out_summary"]["total_bank_credit_paise"] == 32_345
 
 
-def test_import_rejects_xlsm_traversal_and_scanned_pdf() -> None:
-    client = TestClient(app)
+def test_import_rejects_xlsm_traversal_and_scanned_pdf(
+    authenticated_client: TestClient,
+) -> None:
+    client = authenticated_client
     for name, content, expected in [
         ("book.xlsm", b"not-a-workbook", "UNSUPPORTED_FILE_TYPE"),
         ("../escape.csv", b"a\n1\n", "INVALID_FILENAME"),
@@ -119,9 +122,12 @@ def test_import_rejects_xlsm_traversal_and_scanned_pdf() -> None:
     ],
 )
 def test_invalid_date_or_datetime_is_a_typed_validation_failure_and_cannot_reconcile(
-    columns: str, values: str, mapping: dict[str, str]
+    columns: str,
+    values: str,
+    mapping: dict[str, str],
+    authenticated_client: TestClient,
 ) -> None:
-    client = TestClient(app)
+    client = authenticated_client
     inspection = client.post(
         "/api/import/inspect",
         files=[("files", ("input.csv", f"{columns}\n{values}\n", "text/csv"))],

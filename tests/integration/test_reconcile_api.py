@@ -1,10 +1,9 @@
-from app.main import app
 from fastapi.testclient import TestClient
 
 
-def test_demo_reconciliation_returns_real_run_contract() -> None:
+def test_demo_reconciliation_returns_real_run_contract(authenticated_client: TestClient) -> None:
     """Fails if the demo endpoint does not load the tracked input fixture and expose a run."""
-    response = TestClient(app).post("/api/reconcile/demo")
+    response = authenticated_client.post("/api/reconcile/demo")
 
     assert response.status_code == 200
     body = response.json()

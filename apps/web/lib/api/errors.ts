@@ -32,6 +32,14 @@ export function responseError(status: number, code: string): ApiError {
       "The requested artifact is not available for this run.",
       status,
     );
+  if (code === "INVALID_CREDENTIALS")
+    return new ApiError(code, "The username or password is incorrect.", status);
+  if (code === "AUTH_NOT_CONFIGURED")
+    return new ApiError(code, "Authentication is not configured on the server.", status);
+  if (code === "AUTH_REQUIRED")
+    return new ApiError(code, "Sign in to continue.", status);
+  if (code === "CSRF_INVALID")
+    return new ApiError(code, "Your secure session token expired. Refresh and try again.", status);
   if (code.startsWith("RAZORPAY_"))
     return new ApiError(
       code,

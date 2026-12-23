@@ -3,6 +3,9 @@ import { expect, test } from "../../apps/web/node_modules/@playwright/test";
 const routes = ["/", "/workspace", "/ledger", "/exceptions", "/audit", "/runs", "/import", "/razorpay", "/methodology"];
 
 test.beforeEach(async ({ page }) => {
+  await page.route("**/api/auth/session", (route) =>
+    route.fulfill({ json: { authenticated: true, csrf_token: "test-csrf" } }),
+  );
   await page.route("**/api/health", (route) =>
     route.fulfill({ json: { status: "ok", environment: "test" } }),
   );

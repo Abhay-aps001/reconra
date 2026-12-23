@@ -1,6 +1,8 @@
 import { ApiError, responseError } from "./errors";
 // NEXT_PUBLIC_API_BASE_URL is consumed by next.config.ts. Same-origin rewrites
 // avoid requiring cross-origin access from the backend and work in production.
+let csrfToken: string | null = null;
+
 function errorCode(body: unknown): string {
   const value = body as { code?: unknown; detail?: { code?: unknown } };
   return typeof value?.code === "string"
@@ -8,6 +10,48 @@ function errorCode(body: unknown): string {
     : typeof value?.detail?.code === "string"
       ? value.detail.code
       : "API_UNAVAILABLE";
+}
+
+async function getCsrfToken(): Promise<string> {
+  const response = await fetch("/api/auth/csrf", {
+    method: "GET",
+    cache: "no-store",
+    credentials: "same-origin",
+    headers: { Accept: "application/json" },
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw responseError(response.status, errorCode(body));
+  }
+  const body: unknown = await response.json();
+  if (
+    typeof body !== "object" ||
+    body === null ||
+    !("csrf_token" in body) ||
+    typeof body.csrf_token !== "string"
+  ) {
+    throw new ApiError("INVALID_RESPONSE", "The authentication response was invalid.");
+  }
+  csrfToken = body.csrf_token;
+  return csrfToken;
+}
+
+function rememberCsrfToken(body: unknown): void {
+  if (
+    typeof body === "object" &&
+    body !== null &&
+    "csrf_token" in body &&
+    typeof body.csrf_token === "string"
+  ) {
+    csrfToken = body.csrf_token;
+  }
+}
+
+function markUnauthenticated(): void {
+  csrfToken = null;
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("reconra:unauthorized"));
+  }
 }
 
 function timeoutFor(path: string): number {
@@ -19,22 +63,17 @@ export async function request(
   method = "GET",
   text = false,
 ): Promise<unknown> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutFor(path));
   try {
-    const response = await fetch(`/api${path}`, {
+    const response = await checkedFetch(path, {
       method,
-      signal: controller.signal,
-      cache: "no-store",
       headers: { Accept: text ? "text/csv" : "application/json" },
     });
-    if (!response.ok) {
-      const body = await response.json().catch(() => ({}));
-      throw responseError(response.status, errorCode(body));
-    }
+    if (response.status === 204) return undefined;
     if (text) return await response.text();
     try {
-      return await response.json();
+      const body: unknown = await response.json();
+      rememberCsrfToken(body);
+      return body;
     } catch {
       throw new ApiError(
         "INVALID_RESPONSE",
@@ -47,22 +86,29 @@ export async function request(
       "API_UNAVAILABLE",
       "Reconciliation engine is unavailable. Please retry shortly.",
     );
-  } finally {
-    clearTimeout(timeout);
   }
 }
 
 async function checkedFetch(path: string, init: RequestInit): Promise<Response> {
+  const method = (init.method ?? "GET").toUpperCase();
+  const headers = new Headers(init.headers);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutFor(path));
   try {
+    if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+      headers.set("X-CSRF-Token", csrfToken ?? (await getCsrfToken()));
+    }
     const response = await fetch(`/api${path}`, {
       ...init,
+      headers,
       cache: "no-store",
+      credentials: "same-origin",
       signal: controller.signal,
     });
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
+      if (response.status === 401) markUnauthenticated();
+      if (response.status === 403 && errorCode(body) === "CSRF_INVALID") csrfToken = null;
       throw responseError(response.status, errorCode(body));
     }
     return response;
@@ -76,12 +122,24 @@ async function checkedFetch(path: string, init: RequestInit): Promise<Response> 
 
 export async function requestForm(path: string, form: FormData): Promise<unknown> {
   const response = await checkedFetch(path, { method: "POST", body: form, headers: { Accept: "application/json" } });
-  try { return await response.json(); } catch { throw new ApiError("INVALID_RESPONSE", "The engine returned an invalid response. Please retry."); }
+  try {
+    const body: unknown = await response.json();
+    rememberCsrfToken(body);
+    return body;
+  } catch {
+    throw new ApiError("INVALID_RESPONSE", "The engine returned an invalid response. Please retry.");
+  }
 }
 
 export async function requestJson(path: string, body?: unknown): Promise<unknown> {
   const response = await checkedFetch(path, { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
-  try { return await response.json(); } catch { throw new ApiError("INVALID_RESPONSE", "The engine returned an invalid response. Please retry."); }
+  try {
+    const result: unknown = await response.json();
+    rememberCsrfToken(result);
+    return result;
+  } catch {
+    throw new ApiError("INVALID_RESPONSE", "The engine returned an invalid response. Please retry.");
+  }
 }
 
 export async function requestBlob(path: string): Promise<Blob> {

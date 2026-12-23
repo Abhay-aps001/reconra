@@ -1,7 +1,10 @@
 // Resolve Playwright from its owning workspace package, without a second root dependency.
 import { expect, test } from "../../apps/web/node_modules/@playwright/test";
 
-test.beforeEach(async ({page}) => { await page.route("**/api/health", route => route.fulfill({json:{status:"ok",environment:"test"}})); });
+test.beforeEach(async ({page}) => {
+  await page.route("**/api/health", route => route.fulfill({json:{status:"ok",environment:"test"}}));
+  await page.route("**/api/auth/session", route => route.fulfill({json:{authenticated:true,csrf_token:"test-csrf"}}));
+});
 for (const width of [1440, 768, 320]) {
   test(`entry fits ${width}px with usable actions and responsive navigation`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -71,7 +74,7 @@ test("entry loads its local decorative currency asset without application errors
     if (request.resourceType() === "image" && new URL(request.url()).pathname !== "/icon.svg") {
       imageRequests.push(request.url());
     }
-    if (request.url().includes("/api/") && !request.url().endsWith("/api/health")) workflowRequests.push(request.url());
+    if (request.url().includes("/api/") && !request.url().endsWith("/api/health") && !request.url().endsWith("/api/auth/session")) workflowRequests.push(request.url());
   });
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

@@ -14,6 +14,7 @@ import { Progress } from "./progress";
 import type { RunResult } from "./types";
 import { safeError } from "../../lib/api/errors";
 import { saveRunSnapshot, sanitizeRunSnapshot } from "../../lib/storage/runs";
+import { useAuth } from "../auth/auth-provider";
 type Phase = "idle" | "preparing" | "processing" | "loading";
 interface Context {
   run: RunResult | null;
@@ -31,6 +32,7 @@ interface Context {
 }
 export const RunContext = createContext<Context | null>(null);
 export function RunProvider({ children }: { children: ReactNode }) {
+  const { status: authStatus } = useAuth();
   const router = useRouter(),
     pathname = usePathname(),
     urlRunId = useSearchParams().get("run_id");
@@ -77,6 +79,14 @@ export function RunProvider({ children }: { children: ReactNode }) {
     void warm().catch((e) => setError(safeError(e)));
   }, [warm]);
   useEffect(() => {
+    if (authStatus !== "authenticated") {
+      generation.current++;
+      current.current = null;
+      setRun(null);
+      setSavedOnly(false);
+      setPhase("idle");
+      return;
+    }
     let id = urlRunId;
     try {
       id ??= sessionStorage.getItem("reconra.current-run");
@@ -99,7 +109,7 @@ export function RunProvider({ children }: { children: ReactNode }) {
       .finally(() => {
         if (token === generation.current) setPhase("idle");
       });
-  }, [pathname, urlRunId, accept, busy]);
+  }, [pathname, urlRunId, accept, busy, authStatus]);
   async function startDemo() {
     if (locked.current) return;
     locked.current = true;

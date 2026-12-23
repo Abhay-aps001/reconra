@@ -1,4 +1,5 @@
 import { RunContext } from "../features/reconciliation/run-controller";
+import { AuthContext } from "../features/auth/auth-provider";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -8,7 +9,7 @@ import Home from "../app/page";
 import { AppShell } from "../components/app-shell";
 import { RupeeFlow } from "../components/rupee-flow";
 
-const markup = () => renderToStaticMarkup(<RunContext.Provider value={{run:null,phase:"idle",error:null,health:"ready",busy:false,startDemo:async()=>{},refresh:async()=>true,decide:async()=>{},acceptRun:()=>{},openSavedSnapshot:()=>{},savedOnly:false,href:path=>path}}><AppShell><Home /></AppShell></RunContext.Provider>);
+const markup = () => renderToStaticMarkup(<AuthContext.Provider value={{status:"authenticated",error:null,login:async()=>{},logout:async()=>{},retry:async()=>{}}}><RunContext.Provider value={{run:null,phase:"idle",error:null,health:"ready",busy:false,startDemo:async()=>{},refresh:async()=>true,decide:async()=>{},acceptRun:()=>{},openSavedSnapshot:()=>{},savedOnly:false,href:path=>path}}><AppShell><Home /></AppShell></RunContext.Provider></AuthContext.Provider>);
 
 test("entry identifies Reconra and its money-trail purpose", () => {
   const html = markup();

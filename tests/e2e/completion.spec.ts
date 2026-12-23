@@ -10,6 +10,9 @@ const artifactBodies = {
 };
 
 test.beforeEach(async ({ page }) => {
+  await page.route("**/api/auth/session", (route) =>
+    route.fulfill({ json: { authenticated: true, csrf_token: "test-csrf" } }),
+  );
   await page.route("**/api/health", (route) => route.fulfill({ json: { status: "ok", environment: "test" } }));
 });
 
