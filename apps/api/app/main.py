@@ -37,8 +37,9 @@ async def protect_api(
     if path == "/api/auth/login" and method == "POST":
         csrf_cookie = request.cookies.get(CSRF_COOKIE)
         csrf_header = request.headers.get(CSRF_HEADER)
-        if not csrf_request_matches(csrf_cookie, csrf_header) or not sessions.has_valid_preauth_csrf(
-            csrf_cookie or ""
+        if (
+            not csrf_request_matches(csrf_cookie, csrf_header)
+            or not sessions.has_valid_preauth_csrf(csrf_cookie or "")
         ):
             return JSONResponse(
                 status_code=403,
