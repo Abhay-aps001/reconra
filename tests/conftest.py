@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-import pytest
 from collections.abc import Generator
-from fastapi.testclient import TestClient
 
+import pytest
 from app.auth import hash_password, sessions
 from app.main import app
+from fastapi.testclient import TestClient
 
 TEST_USERNAME = "test-operator"
 TEST_PASSWORD = "test-only-password"
@@ -23,7 +23,7 @@ def configure_test_auth(monkeypatch: pytest.MonkeyPatch):
 
 
 @pytest.fixture
-def authenticated_client() -> Generator[TestClient, None, None]:
+def authenticated_client() -> Generator[TestClient]:
     with TestClient(app) as client:
         csrf_response = client.get("/api/auth/csrf")
         assert csrf_response.status_code == 200

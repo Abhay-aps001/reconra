@@ -40,8 +40,9 @@ for (const width of [1440, 768, 320]) {
 
 test("keyboard skip link moves focus to content with a visible focus indicator", async ({ page }) => {
   await page.goto("/");
-  await page.keyboard.press("Tab");
   const skip = page.getByRole("link", { name: "Skip to content" });
+  await expect(skip).toBeAttached();
+  await page.keyboard.press("Tab");
   await expect(skip).toBeFocused();
   await expect(skip).toBeVisible();
   expect(await skip.evaluate(el => getComputedStyle(el).outlineStyle)).not.toBe("none");
