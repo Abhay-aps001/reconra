@@ -10,6 +10,7 @@ export function resolveBackendBaseUrl(
 }
 
 const nextConfig: NextConfig = {
+  devIndicators: false,
   outputFileTracingRoot: path.join(__dirname, "../.."),
   async rewrites() {
     const backend = resolveBackendBaseUrl();

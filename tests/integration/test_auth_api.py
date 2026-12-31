@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 import pytest
-from fastapi.testclient import TestClient
-
 from app.auth import CSRF_COOKIE, SESSION_COOKIE
 from app.main import app
+from fastapi.testclient import TestClient
 
 TEST_PASSWORD = "test-only-password"
 TEST_USERNAME = "test-operator"
