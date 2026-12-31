@@ -7,10 +7,10 @@ import { useRun } from "../reconciliation/run-controller";
 import { safeError } from "../../lib/api/errors";
 
 const fields: Record<string, string[]> = {
-  bank_transactions: ["transaction_date", "description", "credit_paise", "utr"],
+  bank_transactions: ["transaction_date", "description", "credit_paise", "utr", "bank_transaction_id"],
   orders: ["order_id", "created_at", "amount_paise", "status"],
   payments: ["payment_id", "order_id", "amount_paise", "status"],
-  reconciliation_rows: ["entity_id", "entry_type", "credit_paise", "debit_paise", "amount_paise", "created_at"],
+  reconciliation_rows: ["entity_id", "entry_type", "credit_paise", "debit_paise", "amount_paise", "created_at", "settlement_id", "settlement_utr", "settled_at", "payment_id", "fee_paise", "tax_paise"],
 };
 type Mappings = Record<string, Record<string, string>>;
 

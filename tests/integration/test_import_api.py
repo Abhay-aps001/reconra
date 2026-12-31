@@ -140,3 +140,78 @@ def test_invalid_date_or_datetime_is_a_typed_validation_failure_and_cannot_recon
     assert validation.status_code == 400
     assert validation.json()["code"] == "INVALID_MAPPING_VALUE"
     assert client.post(f"/api/import/{import_id}/reconcile").status_code == 409
+
+
+def test_imported_settlement_files_match_payments_and_bank_credits(
+    monkeypatch, authenticated_client: TestClient
+) -> None:
+    monkeypatch.setattr(reconciliation_service, "run_store", RunStore())
+    from app.services import import_service
+
+    monkeypatch.setattr(import_service, "import_store", ImportStore())
+    client = authenticated_client
+    payments = b"Payment ID,Order ID,Amount,Status\npay_1,order_1,100.00,captured\n"
+    settlements = (
+        b"Entity ID,Entry Type,Gross Amount,Credit,Debit,Fee,Tax,Created At,"
+        b"Payment ID,Settlement ID,Settlement UTR,Settled At\n"
+        b"recon_1,payment,100.00,100.00,0.00,2.00,0.36,2026-01-01T10:00:00+00:00,"
+        b"pay_1,setl_1,UTR-1,2026-01-02T10:00:00+00:00\n"
+        b"adj_1,adjustment,1.00,0.00,1.00,0.00,0.00,2026-01-01T10:00:00+00:00,"
+        b",setl_1,UTR-1,\n"
+    )
+    bank = (
+        b"Transaction ID,Txn Date,Narration,Deposit Amt,UTR\n"
+        b"bank_1,2026-01-02,Razorpay,96.64,UTR-1\n"
+    )
+    inspection = client.post(
+        "/api/import/inspect",
+        files=[
+            ("files", ("payments.csv", payments, "text/csv")),
+            ("files", ("settlements.csv", settlements, "text/csv")),
+            ("files", ("bank.csv", bank, "text/csv")),
+        ],
+    ).json()
+    mappings = {
+        file["file_id"]: {
+            item["source_column"]: item["target_field"] for item in file["suggestions"]
+        }
+        for file in inspection["files"]
+    }
+    import_id = inspection["import_id"]
+    validated = client.post(f"/api/import/{import_id}/validate", json={"mappings": mappings})
+    assert validated.status_code == 200
+    run = client.post(f"/api/import/{import_id}/reconcile").json()
+    assert run["tie_out_summary"] == {
+        "total_bank_credit_paise": 9_664,
+        "explained_bank_credit_paise": 9_664,
+        "unexplained_residual_paise": 0,
+    }
+
+
+def test_workbook_sheets_are_inspected_as_separate_sources(
+    authenticated_client: TestClient,
+) -> None:
+    from io import BytesIO
+
+    from openpyxl import Workbook
+
+    workbook = Workbook()
+    orders = workbook.active
+    orders.title = "Orders"
+    orders.append(["Order ID", "Created At", "Amount", "Status"])
+    orders.append(["order_1", "2026-01-01T10:00:00+00:00", "100.00", "paid"])
+    payments = workbook.create_sheet("Payments")
+    payments.append(["Payment ID", "Order ID", "Amount", "Status"])
+    payments.append(["pay_1", "order_1", "100.00", "captured"])
+    stream = BytesIO()
+    workbook.save(stream)
+    response = authenticated_client.post(
+        "/api/import/inspect",
+        files=[("files", ("data.xlsx", stream.getvalue(), "application/octet-stream"))],
+    )
+    assert response.status_code == 200
+    files = response.json()["files"]
+    assert [(file["file_id"], file["candidate_role"]) for file in files] == [
+        ("file_1", "orders"),
+        ("file_2", "payments"),
+    ]

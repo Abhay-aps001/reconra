@@ -408,7 +408,7 @@ select:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .export-menu h2, .import-workflow h2, .razorpay-panel h2 { font-size: 17px; }
 .file-input { display: grid; gap: 8px; max-width: 520px; font-size: 12px; }
 .file-input input { padding: 9px; border-style: dashed; }
-.inspection-results { display: grid; gap: 18px; margin: 18px 0; }
+.inspection-results { min-width: 0; display: grid; gap: 18px; margin: 18px 0; }
 .mapping-panel { border-top: 1px solid var(--border); padding-top: 14px; }
 .mapping-panel h3 { font-size: 14px; }.mapping-panel h4 { margin: 15px 0 8px; font-size: 12px; }
 .mapping-panel > p { margin: 7px 0 12px; font-size: 12px; color: var(--muted-ink); }
@@ -425,3 +425,5 @@ select:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
  .evidence-drawer { padding: 18px; }.evidence-drawer h2 { font-size: 22px; }.audit-timeline > li { gap: 9px; grid-template-columns: 26px minmax(0,1fr); }.audit-order { height: 26px; }.audit-timeline time { margin-left: 0; }
  .mapping-grid, .method-list { grid-template-columns: 1fr; }.action-row .control-button { width: 100%; }
 }
+.inspection-results { grid-template-columns: minmax(0, 1fr); }
+.inspection-results > * { min-width: 0; }

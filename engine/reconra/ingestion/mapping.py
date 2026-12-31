@@ -16,10 +16,15 @@ _ALIASES = {
     "payment_id": {"payment id", "payment"},
     "bank_transaction_id": {"transaction id", "bank transaction id", "txn id"},
     "created_at": {"created at", "created date"},
-    "amount_paise": {"amount", "amount paid"},
+    "amount_paise": {"amount", "amount paid", "gross amount"},
     "status": {"status"},
     "entity_id": {"entity id"},
     "entry_type": {"entry type", "type"},
+    "settlement_id": {"settlement id"},
+    "settlement_utr": {"settlement utr"},
+    "settled_at": {"settled at", "settlement date"},
+    "fee_paise": {"fee"},
+    "tax_paise": {"tax", "gst"},
 }
 
 

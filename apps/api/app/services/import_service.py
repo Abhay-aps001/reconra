@@ -12,7 +12,7 @@ from reconra.ingestion.csv import inspect_csv
 from reconra.ingestion.mapping import suggest_column_mappings
 from reconra.ingestion.pdf import inspect_pdf
 from reconra.ingestion.validation import ImportValidationError, ParsedTable, parse_paise
-from reconra.ingestion.xlsx import inspect_xlsx
+from reconra.ingestion.xlsx import inspect_xlsx_sheets
 from reconra.reconciliation.pipeline import CanonicalDataset
 
 import_store = ImportStore()
@@ -33,6 +33,20 @@ _SCHEMAS = {
         "created_at",
     ),
 }
+# Offered for mapping but never required, so files without them still import.
+_OPTIONAL_FIELDS: dict[str, tuple[str, ...]] = {
+    "bank_transactions": ("bank_transaction_id",),
+    "orders": (),
+    "payments": (),
+    "reconciliation_rows": (
+        "settlement_id",
+        "settlement_utr",
+        "settled_at",
+        "payment_id",
+        "fee_paise",
+        "tax_paise",
+    ),
+}
 
 
 class ImportServiceError(Exception):
@@ -44,7 +58,7 @@ class ImportServiceError(Exception):
 async def inspect_import(files: list[UploadFile]) -> dict[str, object]:
     total = 0
     tables: list[ParsedTable] = []
-    for index, file in enumerate(files, start=1):
+    for file in files:
         filename = file.filename or ""
         _safe_filename(filename)
         content = await file.read()
@@ -53,7 +67,8 @@ async def inspect_import(files: list[UploadFile]) -> dict[str, object]:
             raise ImportServiceError("FILE_TOO_LARGE")
         if total > _COMBINED_LIMIT:
             raise ImportServiceError("COMBINED_SIZE_TOO_LARGE")
-        tables.append(replace(_parse(filename, content), file_id=f"file_{index}"))
+        for table in _parse(filename, content):
+            tables.append(replace(table, file_id=f"file_{len(tables) + 1}"))
     if sum(len(table.rows) for table in tables) > _ROW_LIMIT:
         raise ImportServiceError("ROW_LIMIT_EXCEEDED")
     import_id = f"import_{uuid4().hex[:20]}"
@@ -102,15 +117,15 @@ def reconcile_import(import_id: str) -> dict[str, object]:
     return reconcile_inputs(cast(dict[str, object], raw))
 
 
-def _parse(filename: str, content: bytes) -> ParsedTable:
+def _parse(filename: str, content: bytes) -> tuple[ParsedTable, ...]:
     suffix = PurePath(filename).suffix.lower()
     try:
         if suffix == ".csv":
-            return inspect_csv(filename, content)
+            return (inspect_csv(filename, content),)
         if suffix == ".xlsx":
-            return inspect_xlsx(filename, content)
+            return inspect_xlsx_sheets(filename, content)
         if suffix == ".pdf":
-            return inspect_pdf(filename, content)
+            return (inspect_pdf(filename, content),)
     except ImportValidationError as error:
         raise ImportServiceError(error.code) from error
     raise ImportServiceError("UNSUPPORTED_FILE_TYPE")
@@ -155,7 +170,12 @@ def _canonical_row(
     mapping: dict[str, str],
     index: int,
 ) -> dict[str, object]:
-    mapped: dict[str, object] = {target: row[source] for source, target in mapping.items()}
+    optional = _OPTIONAL_FIELDS[role]
+    mapped: dict[str, object] = {
+        target: row[source]
+        for source, target in mapping.items()
+        if row[source].strip() or target not in optional
+    }
     try:
         for key in list(mapped):
             if key.endswith("_paise"):
@@ -208,7 +228,8 @@ def _inspection(import_id: str, tables: list[ParsedTable]) -> dict[str, object]:
                 "suggestions": [
                     item.__dict__
                     for item in suggest_column_mappings(
-                        table.columns, _SCHEMAS[_role(table.columns)]
+                        table.columns,
+                        _SCHEMAS[_role(table.columns)] + _OPTIONAL_FIELDS[_role(table.columns)],
                     )
                 ],
             }
